@@ -349,7 +349,8 @@ window.addEventListener("focus", () => { if (DEK) pullRemote(false); });
 })();
 
 /* ============ Esquemas de formularios ============ */
-const EST_CLI = ["Activo","En desarrollo","Por firmar","Esperando pago","Pausado","Terminado"];
+const EST_CLI = ["Activo","Por confirmar","En desarrollo","Por firmar","Esperando pago","Pausado","Terminado"];
+const PEND_EST = ["Por confirmar","Por firmar","Esperando pago","En desarrollo"];
 const ETAPAS = ["Lead","Contactado","Respondió","Reunión","Propuesta","Negociación","Cerrado","Perdido"];
 const socioNames = () => (DATA.settings.socios || []).map(s => s.nombre);
 const SCHEMA = {
@@ -362,7 +363,7 @@ const SCHEMA = {
     {k:"monto", l:"Monto (CLP)", t:"money"},
     {k:"inicio", l:"Fecha de cierre / inicio", t:"date"},
     {k:"meses", l:"Duración mínima (meses)", t:"number"},
-    {k:"estado", l:"Estado (Activo = contrato firmado)", t:"select", o:EST_CLI},
+    {k:"estado", l:"Estado (Activo = ya empezamos · Por confirmar = dijo que sí pero no ha respondido)", t:"select", o:EST_CLI},
     {k:"notas", l:"Notas", t:"textarea"}],
   cobros: () => [
     {k:"clienteId", l:"Cliente", t:"client"},
@@ -443,7 +444,7 @@ function reparto(monto){
   const caja = monto * (DATA.settings.cajaPct||0) / 100, resto = monto - caja;
   return {caja, socios: (DATA.settings.socios||[]).map(s => ({nombre: s.nombre, monto: resto * (s.pct||0) / 100}))};
 }
-const estPill = e => { const map = {"Activo":"ok","Pagado":"ok","Cerrado":"ok","En desarrollo":"blue","Por firmar":"warn","Esperando pago":"warn","Pendiente":"warn","Pausado":"","Terminado":"","Perdido":"bad"}; return `<span class="pill ${map[e]||""}">${esc(e)}</span>`; };
+const estPill = e => { const map = {"Activo":"ok","Pagado":"ok","Cerrado":"ok","En desarrollo":"blue","Por firmar":"warn","Por confirmar":"warn","Esperando pago":"warn","Pendiente":"warn","Pausado":"","Terminado":"","Perdido":"bad"}; return `<span class="pill ${map[e]||""}">${esc(e)}</span>`; };
 const prioPill = p => `<span class="pill ${p === "Alta" ? "bad" : p === "Media" ? "warn" : ""}">${esc(p||"")}</span>`;
 const isLate = d => d && d < today();
 
@@ -457,7 +458,7 @@ const kfmt = n => !n ? "$0" : n >= 1e6 ? "$" + (n/1e6).toFixed(n % 1e6 ? 1 : 0).
 let CHART_TABLE = false;
 function chartData(m){
   const cur = curMonth();
-  const vivos = DATA.clientes.filter(c => c.modalidad === "Mensual" && ["Activo","Por firmar","Esperando pago","En desarrollo"].includes(c.estado));
+  const vivos = DATA.clientes.filter(c => c.modalidad === "Mensual" && ["Activo", ...PEND_EST].includes(c.estado));
   return [-2,-1,0,1,2,3].map(i => monthAdd(m, i)).map(mo => {
     const cs = DATA.cobros.filter(c => c.mes === mo);
     const cobrado = cs.filter(c => c.estado === "Pagado").reduce((a,c) => a + (+c.monto||0), 0);
@@ -504,7 +505,7 @@ function chartPanel(m){
     ${CHART_TABLE ? table : `<div class="chart-wrap chart" id="chart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Facturación por mes: cobrado, por cobrar y proyectado">
       <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="rgba(243,243,241,.04)"/><line x1="0" y1="0" x2="0" y2="6" stroke="rgba(243,243,241,.35)" stroke-width="2"/></pattern></defs>
       ${grid}${cols}</svg><div class="tip hidden" id="tip"></div></div>`}
-    <div class="chart-note">Proyectado = contratos mensuales vigentes (activos, por firmar o esperando pago) que aún no tienen cobro creado, hasta cumplir su duración mínima.</div></div>`;
+    <div class="chart-note">Proyectado = mensualidades de clientes activos y por confirmar que aún no tienen cobro creado, hasta cumplir su duración mínima.</div></div>`;
 }
 function bindChart(m){
   const t = $("#chartToggle"); if (t) t.onclick = () => { CHART_TABLE = !CHART_TABLE; render(); };
@@ -549,6 +550,18 @@ function pendRow(p){
 const prioOrder = {Alta:0, Media:1, Baja:2};
 const sortPend = a => [...a].sort((x,y) => (x.hecho - y.hecho) || ((prioOrder[x.prioridad]??3) - (prioOrder[y.prioridad]??3)) || String(x.fecha||"9").localeCompare(String(y.fecha||"9")));
 
+
+function porConfirmarPanel(){
+  const list = DATA.clientes.filter(c => c.estado === "Por confirmar");
+  const dias = d => d ? Math.max(0, Math.round((new Date(today()) - new Date(d)) / 864e5)) : null;
+  return `<div class="panel" style="margin-bottom:16px"><h3>Por confirmar · dijeron que sí, falta su respuesta <span class="money" style="letter-spacing:0;text-transform:none;color:var(--warn);font-size:13px">${money(list.reduce((a,c) => a + (+c.monto||0), 0))}${list.some(c => c.modalidad === "Mensual") ? " / mes" : ""}</span></h3><div class="list">
+    ${list.map(c => { const n = dias(c.inicio); return `<div class="item"><div><div class="t">${esc(c.nombre)} · <span class="money">${money(c.monto)}</span>${c.modalidad === "Mensual" ? " / mes" : ""}</div>
+      <div class="m">${c.inicio ? "Dijo que sí el " + fdate(c.inicio) + (n !== null ? ` · <span style="color:${n > 7 ? "var(--bad)" : "inherit"}">hace ${n} día${n === 1 ? "" : "s"}</span>` : "") : "Sin fecha"}${c.contacto ? " · " + esc(c.contacto) : ""}</div>
+      ${c.notas ? `<div class="m" style="color:var(--faint)">${esc(c.notas)}</div>` : ""}</div>
+      <div class="r"><button class="btn sm solid" data-confirm="${c.id}">Confirmó: pasar a activo</button><button class="btn sm ghost" data-edit="clientes:${c.id}">Editar</button></div></div>`; }).join("") || '<div class="empty">Nadie pendiente de confirmar.</div>'}
+  </div></div>`;
+}
+
 function resumen(m){
   const s = monthStats(m), r = reparto(s.pagado), rp = reparto(s.total);
   const mensuales = DATA.clientes.filter(c => c.modalidad === "Mensual" && !["Terminado","Pausado"].includes(c.estado));
@@ -563,10 +576,11 @@ function resumen(m){
     <div class="kpi main"><div class="l">Facturado del mes</div><div class="v">${money(s.total)}</div><div class="h">${s.cs.length} cobro(s) en ${MESES[+m.split("-")[1]-1]}</div></div>
     <div class="kpi"><div class="l">Cobrado</div><div class="v">${money(s.pagado)}</div><div class="h">${pct}% del mes</div><div class="bar"><i style="width:${pct}%"></i></div></div>
     <div class="kpi"><div class="l">Por cobrar</div><div class="v" style="color:${s.pend ? "var(--warn)" : "inherit"}">${money(s.pend)}</div><div class="h">Total pendiente histórico: ${money(allPend)}</div></div>
-    <div class="kpi"><div class="l">Ingreso mensual fijo</div><div class="v">${money(mrr(["Activo","Por firmar","Esperando pago","En desarrollo"]))}</div><div class="h">Suma de las mensualidades acordadas · Firmado: ${money(mrr(["Activo"]))} · Falta firmar: ${money(mrr(["Por firmar","Esperando pago","En desarrollo"]))}</div></div>
-    <div class="kpi"><div class="l">Clientes</div><div class="v">${mensuales.length}</div><div class="h">${mensuales.filter(c => c.estado === "Activo").length} con contrato firmado · ${mensuales.filter(c => c.estado !== "Activo").length} por firmar</div></div>
+    <div class="kpi"><div class="l">Ingreso mensual fijo</div><div class="v">${money(mrr(["Activo"]))}</div><div class="h">Mensualidades de clientes activos · Si confirman los pendientes: ${money(mrr(["Activo", ...PEND_EST]))}</div></div>
+    <div class="kpi"><div class="l">Clientes</div><div class="v">${mensuales.length}</div><div class="h">${mensuales.filter(c => c.estado === "Activo").length} activo(s) · ${mensuales.filter(c => c.estado !== "Activo").length} por confirmar</div></div>
   </div>
   ${chartPanel(m)}
+  ${porConfirmarPanel()}
   <div class="grid2">
     <div class="panel"><h3>Pagos pendientes · ${monthName(m)}</h3><div class="list">
       ${s.cs.filter(c => c.estado !== "Pagado").map(cobroRow).join("") || '<div class="empty">Todo cobrado este mes.</div>'}</div></div>
@@ -588,7 +602,8 @@ function resumen(m){
 
 let CLI_FILTER = "Todos";
 function clientes(){
-  const list = DATA.clientes.filter(c => CLI_FILTER === "Todos" || c.estado === CLI_FILTER);
+  const order = e => e === "Por confirmar" ? 0 : e === "Activo" ? 1 : 2;
+  const list = DATA.clientes.filter(c => CLI_FILTER === "Todos" || c.estado === CLI_FILTER).sort((a,b) => order(a.estado) - order(b.estado));
   return `<div class="row-head"><div><h2 class="sec">Clientes</h2><p class="sub" style="margin:0">${DATA.clientes.length} registrados</p></div>
   <div class="acts"><button class="btn sm solid" data-new="clientes">+ Cliente</button></div></div>
   <div class="filters">${["Todos", ...EST_CLI].map(e => `<button data-cf="${e}" class="${e === CLI_FILTER ? "on" : ""}">${e}</button>`).join("")}</div>
@@ -668,6 +683,7 @@ function bindView(){
   v.querySelectorAll("[data-pay]").forEach(b => b.onclick = async () => { const c = DATA.cobros.find(x => x.id === b.dataset.pay); c.estado = "Pagado"; c.fechaPago = today(); await persist(); toast("Pago registrado"); });
   v.querySelectorAll("[data-unpay]").forEach(b => b.onclick = async () => { const c = DATA.cobros.find(x => x.id === b.dataset.unpay); c.estado = "Pendiente"; c.fechaPago = ""; await persist(); });
   v.querySelectorAll("[data-done]").forEach(b => b.onclick = async () => { const p = DATA.pendientes.find(x => x.id === b.dataset.done); p.hecho = !p.hecho; await persist(); });
+  v.querySelectorAll("[data-confirm]").forEach(b => b.onclick = async () => { const c = DATA.clientes.find(x => x.id === b.dataset.confirm); c.estado = "Activo"; await persist(); toast(c.nombre + " pasó a activo"); });
   v.querySelectorAll("[data-cf]").forEach(b => b.onclick = () => { CLI_FILTER = b.dataset.cf; render(); });
   const on = (sel, fn) => { const el = v.querySelector(sel); if (el) el.onclick = fn; };
   on("#togDone", () => { PEND_SHOW_DONE = !PEND_SHOW_DONE; render(); });
