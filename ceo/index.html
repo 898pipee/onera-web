@@ -109,7 +109,7 @@ h2.sec{font-family:var(--serif);font-weight:300;font-size:30px;letter-spacing:-.
 .split div b{font-weight:400;color:var(--ink)}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
 .card{border:1px solid var(--line);border-radius:14px;background:var(--bg-2);padding:18px 20px;display:flex;flex-direction:column;gap:8px}
-.card .hd{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.card .hd{display:flex;flex-direction:column;gap:10px;align-items:flex-start}
 .card .nm{font-family:var(--serif);font-size:21px;font-weight:400;line-height:1.2}
 .card .meta{font-size:13px;color:var(--mute)}
 .card .nt{font-size:13px;color:var(--faint);white-space:pre-wrap}
@@ -285,6 +285,7 @@ async function pullRemote(silent){
     const rem = await ghGet();
     if (rem?.vault && (rem.vault.updatedAt||0) > (VAULT.updatedAt||0)) {
       VAULT = rem.vault; DATA = await decryptData(VAULT, DEK); saveLocal(); render();
+      if (migrate()) await persist();
       if (!silent) toast("Actualizado con los últimos cambios");
     }
     setSync("ok", "Sincronizado");
@@ -320,6 +321,7 @@ async function openSession(vault, user, rawDek){
   $("#login").classList.add("hidden"); $("#app").classList.remove("hidden");
   $("#month").value = curMonth();
   render();
+  if (migrate()) await persist();
   setSync(gh().token ? "warn" : "warn", gh().token ? "Revisando cambios…" : "Guardado solo en este equipo");
   pullRemote(true);
 }
@@ -349,8 +351,41 @@ window.addEventListener("focus", () => { if (DEK) pullRemote(false); });
 })();
 
 /* ============ Esquemas de formularios ============ */
-const EST_CLI = ["Activo","Por confirmar","En desarrollo","Por firmar","Esperando pago","Pausado","Terminado"];
-const PEND_EST = ["Por confirmar","Por firmar","Esperando pago","En desarrollo"];
+const EST_CLI = ["Activo","Por confirmar","Pausado","Terminado"];
+const PEND_EST = ["Por confirmar"];
+const debeCli = c => DATA.cobros.filter(x => x.clienteId === c.id && x.estado !== "Pagado").reduce((a,x) => a + (+x.monto||0), 0);
+const vigente = c => !["Pausado","Terminado"].includes(c.estado);
+const CLI_FILTERS = {
+  "Todos": () => true,
+  "Activo": c => c.estado === "Activo",
+  "Por confirmar": c => c.estado === "Por confirmar",
+  "En desarrollo": c => !!c.enDesarrollo && vigente(c),
+  "Por firmar": c => !c.firmado && vigente(c),
+  "Esperando pago": c => debeCli(c) > 0,
+  "Pausado": c => c.estado === "Pausado",
+  "Terminado": c => c.estado === "Terminado"
+};
+/* Migración: un cliente puede estar en varios filtros a la vez; la web de Nonna se une al cliente Nonna Italia + Montecatini */
+function migrate(){
+  if ((DATA.schema || 1) >= 2) return false;
+  const web = DATA.clientes.find(c => c.id === "c-nonnaweb"), nonna = DATA.clientes.find(c => c.id === "c-nonna");
+  if (web && nonna) {
+    DATA.cobros.forEach(c => { if (c.clienteId === web.id) { c.clienteId = nonna.id; if (/pago único/i.test(c.concepto)) c.concepto = "Página web (pago único)"; } });
+    DATA.pendientes.forEach(p => { if (p.clienteId === web.id) p.clienteId = nonna.id; });
+    nonna.servicio = (nonna.servicio || "") + "\n+ Página web nueva (nonnaitalia.cl): " + money(web.monto) + " pago único";
+    nonna.notas = [nonna.notas, web.notas].filter(Boolean).join("\n");
+    DATA.clientes = DATA.clientes.filter(c => c.id !== web.id);
+  }
+  DATA.clientes.forEach(c => {
+    if (c.firmado === undefined) c.firmado = false;
+    if (c.enDesarrollo === undefined) c.enDesarrollo = c.estado === "En desarrollo";
+    if (["Por firmar","Esperando pago"].includes(c.estado)) c.estado = "Por confirmar";
+    if (c.estado === "En desarrollo") c.estado = "Activo";
+  });
+  if (nonna) { nonna.estado = "Activo"; nonna.enDesarrollo = true; }
+  DATA.schema = 2;
+  return true;
+}
 const ETAPAS = ["Lead","Contactado","Respondió","Reunión","Propuesta","Negociación","Cerrado","Perdido"];
 const socioNames = () => (DATA.settings.socios || []).map(s => s.nombre);
 const SCHEMA = {
@@ -364,6 +399,8 @@ const SCHEMA = {
     {k:"inicio", l:"Fecha de cierre / inicio", t:"date"},
     {k:"meses", l:"Duración mínima (meses)", t:"number"},
     {k:"estado", l:"Estado (Activo = ya empezamos · Por confirmar = dijo que sí pero no ha respondido)", t:"select", o:EST_CLI},
+    {k:"firmado", l:"Contrato firmado", t:"check"},
+    {k:"enDesarrollo", l:"En desarrollo (trabajo en curso)", t:"check"},
     {k:"notas", l:"Notas", t:"textarea"}],
   cobros: () => [
     {k:"clienteId", l:"Cliente", t:"client"},
@@ -606,21 +643,21 @@ function resumen(m){
 
 let CLI_FILTER = "Todos";
 function clientes(){
-  const order = e => e === "Por confirmar" ? 0 : e === "Activo" ? 1 : 2;
-  const list = DATA.clientes.filter(c => CLI_FILTER === "Todos" || c.estado === CLI_FILTER).sort((a,b) => order(a.estado) - order(b.estado));
+  const order = e => e === "Activo" ? 0 : e === "Por confirmar" ? 1 : 2;
+  const list = DATA.clientes.filter(CLI_FILTERS[CLI_FILTER] || CLI_FILTERS.Todos).sort((a,b) => order(a.estado) - order(b.estado));
   return `<div class="row-head"><div><h2 class="sec">Clientes</h2><p class="sub" style="margin:0">${DATA.clientes.length} registrados</p></div>
   <div class="acts"><button class="btn sm solid" data-new="clientes">+ Cliente</button></div></div>
-  <div class="filters">${["Todos", ...EST_CLI].map(e => `<button data-cf="${e}" class="${e === CLI_FILTER ? "on" : ""}">${e}</button>`).join("")}</div>
+  <div class="filters">${Object.keys(CLI_FILTERS).map(e => `<button data-cf="${e}" class="${e === CLI_FILTER ? "on" : ""}">${e} · ${DATA.clientes.filter(CLI_FILTERS[e]).length}</button>`).join("")}</div>
   <div class="cards">${list.map(c => {
     const debe = DATA.cobros.filter(x => x.clienteId === c.id && x.estado !== "Pagado").reduce((a,x) => a + (+x.monto||0), 0);
     const pagado = DATA.cobros.filter(x => x.clienteId === c.id && x.estado === "Pagado").reduce((a,x) => a + (+x.monto||0), 0);
     const falta = DATA.pendientes.filter(p => p.clienteId === c.id && !p.hecho).length;
-    return `<div class="card"><div class="hd"><div class="nm">${esc(c.nombre)}</div>${estPill(c.estado)}</div>
+    return `<div class="card"><div class="hd"><div class="nm">${esc(c.nombre)}</div><div style="display:flex;gap:6px;flex-wrap:wrap">${estPill(c.estado)}${c.enDesarrollo ? '<span class="pill blue">En desarrollo</span>' : ""}${!c.firmado ? '<span class="pill warn">Por firmar</span>' : '<span class="pill ok">Firmado</span>'}${debe ? '<span class="pill warn">Esperando pago</span>' : ""}</div></div>
       <div class="meta"><span class="money" style="color:var(--ink)">${money(c.monto)}</span> ${c.modalidad === "Mensual" ? "/ mes" : "pago único"}${c.meses ? " · mín. " + c.meses + " meses" : ""}${c.inicio ? " · desde " + fdate(c.inicio) : ""}</div>
       ${c.contacto || c.telefono ? `<div class="meta">${esc([c.contacto, c.telefono].filter(Boolean).join(" · "))}</div>` : ""}
       ${c.servicio ? `<div class="meta">${esc(c.servicio)}</div>` : ""}
       ${c.notas ? `<div class="nt">${esc(c.notas)}</div>` : ""}
-      <div class="ft"><span class="meta">Pagado ${money(pagado)} · <span style="color:${debe ? "var(--warn)" : "inherit"}">Debe ${money(debe)}</span> · ${falta} pendiente(s)</span>
+      <div class="ft"><span class="meta">Pagado ${money(pagado)} · <span style="color:${debe ? "var(--warn)" : "inherit"}">Debe ${money(debe)}${debe && c.estado === "Por confirmar" ? " (si confirma)" : ""}</span> · ${falta} pendiente(s)</span>
       <button class="btn sm ghost" data-edit="clientes:${c.id}">Editar</button></div></div>`; }).join("") || '<div class="empty">Sin clientes en este estado.</div>'}</div>`;
 }
 
@@ -681,7 +718,7 @@ function ajustes(){
 /* ============ Eventos ============ */
 function bindView(){
   const v = $("#view");
-  v.querySelectorAll("[data-new]").forEach(b => b.onclick = () => openForm(b.dataset.new, null, b.dataset.new === "cobros" ? {mes: $("#month").value, estado:"Pendiente"} : b.dataset.new === "pendientes" ? {prioridad:"Media", responsable: socioNames()[0]} : b.dataset.new === "clientes" ? {modalidad:"Mensual", estado:"Activo", inicio: today()} : {etapa:"Contactado"}));
+  v.querySelectorAll("[data-new]").forEach(b => b.onclick = () => openForm(b.dataset.new, null, b.dataset.new === "cobros" ? {mes: $("#month").value, estado:"Pendiente"} : b.dataset.new === "pendientes" ? {prioridad:"Media", responsable: socioNames()[0]} : b.dataset.new === "clientes" ? {modalidad:"Mensual", estado:"Por confirmar", firmado:false, enDesarrollo:false, inicio: today()} : {etapa:"Contactado"}));
   v.querySelectorAll("[data-edit]").forEach(b => b.onclick = () => { const [c,id] = b.dataset.edit.split(":"); openForm(c, id); });
   v.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { TAB = b.dataset.tab; render(); });
   v.querySelectorAll("[data-pay]").forEach(b => b.onclick = async () => { const c = DATA.cobros.find(x => x.id === b.dataset.pay); c.estado = "Pagado"; c.fechaPago = today(); await persist(); toast("Pago registrado"); });
