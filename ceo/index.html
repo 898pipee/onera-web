@@ -362,7 +362,7 @@ const SCHEMA = {
     {k:"monto", l:"Monto (CLP)", t:"money"},
     {k:"inicio", l:"Fecha de cierre / inicio", t:"date"},
     {k:"meses", l:"Duración mínima (meses)", t:"number"},
-    {k:"estado", l:"Estado", t:"select", o:EST_CLI},
+    {k:"estado", l:"Estado (Activo = contrato firmado)", t:"select", o:EST_CLI},
     {k:"notas", l:"Notas", t:"textarea"}],
   cobros: () => [
     {k:"clienteId", l:"Cliente", t:"client"},
@@ -551,7 +551,7 @@ const sortPend = a => [...a].sort((x,y) => (x.hecho - y.hecho) || ((prioOrder[x.
 
 function resumen(m){
   const s = monthStats(m), r = reparto(s.pagado), rp = reparto(s.total);
-  const activos = DATA.clientes.filter(c => !["Terminado","Pausado"].includes(c.estado));
+  const mensuales = DATA.clientes.filter(c => c.modalidad === "Mensual" && !["Terminado","Pausado"].includes(c.estado));
   const pct = s.total ? Math.round(s.pagado / s.total * 100) : 0;
   const pend = sortPend(DATA.pendientes.filter(p => !p.hecho)).slice(0, 7);
   const allPend = DATA.cobros.filter(c => c.estado !== "Pagado").reduce((a,c) => a + (+c.monto||0), 0);
@@ -563,8 +563,8 @@ function resumen(m){
     <div class="kpi main"><div class="l">Facturado del mes</div><div class="v">${money(s.total)}</div><div class="h">${s.cs.length} cobro(s) en ${MESES[+m.split("-")[1]-1]}</div></div>
     <div class="kpi"><div class="l">Cobrado</div><div class="v">${money(s.pagado)}</div><div class="h">${pct}% del mes</div><div class="bar"><i style="width:${pct}%"></i></div></div>
     <div class="kpi"><div class="l">Por cobrar</div><div class="v" style="color:${s.pend ? "var(--warn)" : "inherit"}">${money(s.pend)}</div><div class="h">Total pendiente histórico: ${money(allPend)}</div></div>
-    <div class="kpi"><div class="l">MRR activo</div><div class="v">${money(mrr(["Activo"]))}</div><div class="h">Con firmados por partir: ${money(mrr(["Activo","Por firmar","Esperando pago","En desarrollo"]))}</div></div>
-    <div class="kpi"><div class="l">Clientes</div><div class="v">${activos.length}</div><div class="h">${DATA.clientes.filter(c => c.estado === "Activo").length} activos · ${DATA.clientes.filter(c => ["Por firmar","Esperando pago"].includes(c.estado)).length} por firmar/pagar</div></div>
+    <div class="kpi"><div class="l">Ingreso mensual fijo</div><div class="v">${money(mrr(["Activo","Por firmar","Esperando pago","En desarrollo"]))}</div><div class="h">Suma de las mensualidades acordadas · Firmado: ${money(mrr(["Activo"]))} · Falta firmar: ${money(mrr(["Por firmar","Esperando pago","En desarrollo"]))}</div></div>
+    <div class="kpi"><div class="l">Clientes</div><div class="v">${mensuales.length}</div><div class="h">${mensuales.filter(c => c.estado === "Activo").length} con contrato firmado · ${mensuales.filter(c => c.estado !== "Activo").length} por firmar</div></div>
   </div>
   ${chartPanel(m)}
   <div class="grid2">
