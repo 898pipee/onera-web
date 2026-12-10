@@ -254,7 +254,10 @@ footer{border-top:1px solid var(--line);padding:72px 0 36px;margin-top:120px}
 .case-list{display:grid;grid-template-columns:1fr 1fr;gap:36px}
 .case{display:grid;grid-template-columns:168px minmax(0,1fr);gap:24px;align-items:start}
 .reel{position:relative;aspect-ratio:9/16;border-radius:10px;overflow:hidden;border:1px solid var(--line-2);background:radial-gradient(120% 70% at 30% 0%,rgba(42,99,186,.45),transparent 60%),linear-gradient(180deg,#121722,#0B0C0F 70%);display:block}
-.reel video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.reel img,.reel video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s ease}
+.reel::after{content:"";position:absolute;inset:auto 0 0 0;height:45%;background:linear-gradient(transparent,rgba(10,10,11,.85));pointer-events:none}
+.reel:hover img,.reel:hover video{transform:scale(1.04)}
+.reel .tag{z-index:2}
 .reel video~.wm{display:none}
 .reel .wm{position:absolute;left:14px;right:14px;top:26px;font-family:var(--logo);font-size:24px;line-height:1.05;color:var(--ink)}
 .reel .wm small{display:block;margin-top:10px;font-family:var(--sans);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--blue-3)}
@@ -447,7 +450,7 @@ footer{border-top:1px solid var(--line);padding:72px 0 36px;margin-top:120px}
         <article class="case rv">
           <a class="reel" href="https://www.instagram.com/nonnaitalia.cl/" target="_blank" rel="noopener" aria-label="Nonna Italia en Instagram">
             <!-- VIDEO: <video src="/clientes/nonna-italia.mp4" autoplay muted loop playsinline preload="metadata"></video> -->
-            <span class="wm" aria-hidden="true">Nonna Italia<small>Contenido semanal</small></span>
+            <img src="/clientes/nonna-italia.jpg" alt="Base de pizza napolitana Nonna Italia" width="468" height="788" loading="lazy">
             <span class="tag"><i>Cliente</i><b>Giampaolo</b><span>Nonna Italia</span></span>
           </a>
           <div>
@@ -461,7 +464,7 @@ footer{border-top:1px solid var(--line);padding:72px 0 36px;margin-top:120px}
         <article class="case rv">
           <a class="reel" href="https://www.instagram.com/montecatiniacqua/" target="_blank" rel="noopener" aria-label="Montecatini Acqua en Instagram">
             <!-- VIDEO: <video src="/clientes/montecatini.mp4" autoplay muted loop playsinline preload="metadata"></video> -->
-            <span class="wm" aria-hidden="true">Montecatini Acqua<small>Contenido semanal</small></span>
+            <img src="/clientes/montecatini-acqua.jpg" alt="Doypacks de agua saborizada Montecatini Acqua" width="468" height="788" loading="lazy">
             <span class="tag"><i>Cliente</i><b>Giampaolo</b><span>Montecatini Acqua</span></span>
           </a>
           <div>
