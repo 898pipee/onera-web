@@ -245,35 +245,42 @@ footer{border-top:1px solid var(--line);padding:72px 0 36px;margin-top:120px}
   .sheet{position:relative;right:auto;left:auto;top:auto;transform:none;width:100%;max-width:340px}
 }
 
-/* CLIENTS */
-.clients{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line)}
-.client{display:flex;flex-direction:column;padding:36px 36px 8px 0;min-height:440px}
-.client+.client{padding-left:36px;border-left:1px solid var(--line)}
-.client .meta{display:flex;justify-content:space-between;align-items:center;gap:16px}
-.client .st{display:inline-flex;align-items:center;gap:8px;font-size:11px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:var(--blue-3)}
-.client .st::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--blue-2);box-shadow:0 0 0 4px rgba(42,99,186,.18)}
-.client h3{font-family:var(--logo);font-weight:400;font-size:clamp(32px,3vw,42px);line-height:1.05;letter-spacing:.01em;margin:48px 0 14px;transition:color .3s}
-.client:hover h3{color:var(--blue-3)}
-.client p{color:var(--mute);font-size:15.5px;max-width:30ch}
-.client h4{margin-top:auto;padding-top:40px;font-size:11px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--faint)}
-.client ul{list-style:none;display:grid;gap:10px;margin-top:14px;font-size:15px}
-.client li{display:flex;gap:14px;align-items:baseline;padding-bottom:10px;border-bottom:1px solid var(--line)}
-.client li::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--blue-2);transform:translateY(-2px)}
-.client .ig{display:inline-block;align-self:flex-start;margin-top:24px;font-size:11.5px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);border-bottom:1px solid var(--line-2);padding-bottom:4px;transition:color .2s,border-color .2s}
-.client .ig:hover{color:var(--ink);border-color:var(--ink)}
-.client.next h3{font-family:var(--serif);font-weight:300;font-style:italic;color:var(--blue-3)}
-.client.next .pill{align-self:flex-start;margin-top:auto}
-@media (max-width:1020px){
-  .clients{grid-template-columns:1fr 1fr}
-  .client.next{grid-column:1/-1;padding-left:0;border-left:0;border-top:1px solid var(--line);margin-top:44px;min-height:0;padding-bottom:0}
-  .client.next .pill{margin-top:28px}
+/* CLIENTS (casos en video) */
+.cases{display:grid;grid-template-columns:minmax(0,.72fr) minmax(0,2fr);gap:56px;align-items:start;border-top:1px solid var(--line);padding-top:72px}
+.cases-intro h2{margin-top:28px;font-size:clamp(34px,3.6vw,50px)}
+.cases-intro p{margin-top:24px;color:var(--mute);font-size:16px;max-width:400px}
+.cases-intro .more{display:inline-block;margin-top:32px;font-size:11.5px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:var(--blue-3);border-bottom:1px solid rgba(111,155,230,.4);padding-bottom:4px}
+.cases-intro .more:hover{color:var(--ink);border-color:var(--ink)}
+.case-list{display:grid;grid-template-columns:1fr 1fr;gap:36px}
+.case{display:grid;grid-template-columns:168px minmax(0,1fr);gap:24px;align-items:start}
+.reel{position:relative;aspect-ratio:9/16;border-radius:10px;overflow:hidden;border:1px solid var(--line-2);background:radial-gradient(120% 70% at 30% 0%,rgba(42,99,186,.45),transparent 60%),linear-gradient(180deg,#121722,#0B0C0F 70%);display:block}
+.reel video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.reel video~.wm{display:none}
+.reel .wm{position:absolute;left:14px;right:14px;top:26px;font-family:var(--logo);font-size:24px;line-height:1.05;color:var(--ink)}
+.reel .wm small{display:block;margin-top:10px;font-family:var(--sans);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--blue-3)}
+.reel .tag{position:absolute;left:12px;bottom:14px;background:rgba(10,10,11,.82);border:1px solid var(--line-2);border-radius:4px;padding:7px 10px;line-height:1.25}
+.reel .tag i{display:block;font-style:normal;font-size:8.5px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--faint)}
+.reel .tag b{display:block;font-weight:500;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+.reel .tag span{display:block;font-size:10.5px;color:var(--mute)}
+.reel:hover{border-color:var(--blue-2)}
+.case .label{display:block;margin-top:56px}
+.case h3{font-family:var(--serif);font-weight:400;font-size:clamp(26px,2.2vw,32px);line-height:1.05;letter-spacing:-.01em;margin:14px 0 14px}
+.case p{color:var(--mute);font-size:15px;line-height:1.55}
+.case .st{display:inline-flex;align-items:center;gap:8px;margin-top:18px;font-size:11px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--blue-3)}
+.case .st::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--blue-2);box-shadow:0 0 0 4px rgba(42,99,186,.18)}
+.case .go{display:block;margin-top:16px;font-size:11.5px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--ink)}
+.case .go:hover{color:var(--blue-3)}
+@media (max-width:1180px){
+  .cases{grid-template-columns:1fr;gap:56px}
+  .cases-intro p{max-width:560px}
 }
 @media (max-width:760px){
-  .clients{grid-template-columns:1fr}
-  .client,.client+.client{padding:32px 0 0;border-left:0;min-height:0}
-  .client+.client{margin-top:44px;border-top:1px solid var(--line)}
-  .client h3{margin-top:32px}
-  .client h4{padding-top:28px}
+  .cases{padding-top:56px}
+  .case-list{grid-template-columns:1fr;gap:48px}
+  .case{grid-template-columns:44% 1fr;gap:18px}
+  .case .label{margin-top:20px}
+  .reel .wm{font-size:20px}
+  .case .go{letter-spacing:.08em}
 }
 
 /* Floating contact */
@@ -429,41 +436,43 @@ footer{border-top:1px solid var(--line);padding:72px 0 36px;margin-top:120px}
 <!-- CLIENTS -->
 <section id="clientes" style="padding-top:0">
   <div class="wrap">
-    <div class="head rv">
-      <span class="label">Clientes</span>
-      <h2>Negocios que ya trabajan con ONERA. <span>Y lo que hacemos por cada uno.</span></h2>
-    </div>
-    <div class="clients rv">
-      <article class="client">
-        <div class="meta"><span class="label">Alimentos</span><span class="st">Cliente activo</span></div>
-        <h3>Nonna Italia</h3>
-        <p>Focaccias y pizzas napolitanas congeladas, de tradición italiana.</p>
-        <h4>Qué hacemos</h4>
-        <ul>
-          <li>Estrategia y calendario de contenido</li>
-          <li>Guiones, grabación y edición de reels</li>
-          <li>Tienda online nueva (en desarrollo)</li>
-        </ul>
-        <a class="ig" href="https://www.instagram.com/nonnaitalia.cl/" target="_blank" rel="noopener">@nonnaitalia.cl ↗</a>
-      </article>
-      <article class="client">
-        <div class="meta"><span class="label">Bebidas</span><span class="st">Cliente activo</span></div>
-        <h3>Montecatini Acqua</h3>
-        <p>Agua saborizada en formato doypack.</p>
-        <h4>Qué hacemos</h4>
-        <ul>
-          <li>Estrategia y calendario de contenido</li>
-          <li>Guiones, grabación y edición de reels</li>
-          <li>Publicaciones todas las semanas</li>
-        </ul>
-        <a class="ig" href="https://www.instagram.com/montecatiniacqua/" target="_blank" rel="noopener">@montecatiniacqua ↗</a>
-      </article>
-      <article class="client next">
-        <div class="meta"><span class="label">Tu negocio</span></div>
-        <h3>¿El próximo?</h3>
-        <p>Antes de cobrarte, te mostramos cómo se vería tu negocio: web de muestra y auditoría, gratis.</p>
-        <a href="#contacto" class="pill solid">Pedir mi preview gratis</a>
-      </article>
+    <div class="cases">
+      <div class="cases-intro rv">
+        <span class="label b">Clientes</span>
+        <h2>El trabajo, <span>con nuestros clientes.</span></h2>
+        <p>Negocios que ya trabajan con ONERA. Planificamos, grabamos y publicamos su contenido cada semana, y conectamos su web con las ventas.</p>
+        <a class="more" href="https://www.instagram.com/onera.cl/" target="_blank" rel="noopener">Ver el trabajo en Instagram ↗</a>
+      </div>
+      <div class="case-list">
+        <article class="case rv">
+          <a class="reel" href="https://www.instagram.com/nonnaitalia.cl/" target="_blank" rel="noopener" aria-label="Nonna Italia en Instagram">
+            <!-- VIDEO: <video src="/clientes/nonna-italia.mp4" autoplay muted loop playsinline preload="metadata"></video> -->
+            <span class="wm" aria-hidden="true">Nonna Italia<small>Contenido semanal</small></span>
+            <span class="tag"><i>Cliente</i><b>Giampaolo</b><span>Nonna Italia</span></span>
+          </a>
+          <div>
+            <span class="label">Alimentos · Congelados</span>
+            <h3>Nonna Italia</h3>
+            <p>Estrategia de contenido, guiones, grabación y edición de reels, y tienda online nueva (en desarrollo).</p>
+            <span class="st">Cliente activo</span>
+            <a class="go" href="https://www.instagram.com/nonnaitalia.cl/" target="_blank" rel="noopener">@nonnaitalia.cl ↗</a>
+          </div>
+        </article>
+        <article class="case rv">
+          <a class="reel" href="https://www.instagram.com/montecatiniacqua/" target="_blank" rel="noopener" aria-label="Montecatini Acqua en Instagram">
+            <!-- VIDEO: <video src="/clientes/montecatini.mp4" autoplay muted loop playsinline preload="metadata"></video> -->
+            <span class="wm" aria-hidden="true">Montecatini Acqua<small>Contenido semanal</small></span>
+            <span class="tag"><i>Cliente</i><b>Giampaolo</b><span>Montecatini Acqua</span></span>
+          </a>
+          <div>
+            <span class="label">Bebidas · Agua saborizada</span>
+            <h3>Montecatini Acqua</h3>
+            <p>Estrategia de contenido, guiones, grabación y edición de reels, con publicaciones todas las semanas.</p>
+            <span class="st">Cliente activo</span>
+            <a class="go" href="https://www.instagram.com/montecatiniacqua/" target="_blank" rel="noopener">@montecatiniacqua ↗</a>
+          </div>
+        </article>
+      </div>
     </div>
   </div>
 </section>
