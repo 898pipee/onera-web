@@ -602,6 +602,38 @@ function porConfirmarPanel(){
   </div></div>`;
 }
 
+/* Reparto acordado a mano para un mes (DATA.repartos[mes] = [{nombre, monto}]); si no hay, se calcula solo */
+function repartoPanel(m, s, r, rp){
+  const man = DATA.repartos?.[m], line = (n, v, st) => `<div${st ? ` style="${st}"` : ""}><span>${esc(n)}</span><b class="money">${money(v)}</b></div>`;
+  const top = "border-top:1px solid var(--line);padding-top:10px";
+  const head = `<div class="panel"><h3>Reparto de lo cobrado <button class="btn sm ghost" id="edRep">Editar</button></h3><div class="split">`;
+  if (man) {
+    const t = man.reduce((a,x) => a + x.monto, 0);
+    return head + man.map(x => line(x.nombre, x.monto)).join("") + line("Total", t, top) + `</div>${t !== s.pagado ? `<p class="note" style="color:var(--warn)">El reparto suma ${money(t)} y lo cobrado es ${money(s.pagado)}.</p>` : ""}</div>`;
+  }
+  return head + line("Caja Onera", r.caja) + r.socios.map(x => line(x.nombre, x.monto)).join("") + line("Si se cobra todo el mes", s.total, top) + line("→ Caja", rp.caja) + rp.socios.map(x => line("→ " + x.nombre, x.monto)).join("") + `</div></div>`;
+}
+function openReparto(m){
+  const r = reparto(monthStats(m).pagado), man = DATA.repartos?.[m];
+  const rows = (man || [...r.socios, {nombre:"Caja Onera", monto:r.caja}]).map(x => ({...x}));
+  while (rows.length < 6) rows.push({nombre:"", monto:""});
+  $("#modalRoot").innerHTML = `<div class="modal-bg" id="mbg"><form class="modal" id="mform"><h3>Reparto de ${monthName(m)}</h3>
+    ${rows.map((x,i) => `<div style="display:flex;gap:8px;margin-top:10px"><input class="in rN" aria-label="Nombre ${i+1}" placeholder="Nombre" value="${esc(x.nombre)}"><input class="in rM" aria-label="Monto ${i+1}" type="number" min="0" step="1" inputmode="numeric" placeholder="Monto" value="${x.monto === "" ? "" : Math.round(x.monto)}"></div>`).join("")}
+    <div class="acts"><div>${man ? '<button type="button" class="btn sm danger" id="rAuto">Volver al automático</button>' : ""}</div>
+    <div><button type="button" class="btn sm ghost" id="mcancel">Cancelar</button><button class="btn sm solid">Guardar</button></div></div></form></div>`;
+  const close = () => { $("#modalRoot").innerHTML = ""; };
+  $("#mcancel").onclick = close;
+  if (man) $("#rAuto").onclick = async () => { delete DATA.repartos[m]; close(); await persist(); };
+  $("#mform").onsubmit = async e => {
+    e.preventDefault();
+    const ns = [...document.querySelectorAll(".rN")], ms = [...document.querySelectorAll(".rM")];
+    const out = ns.map((n,i) => ({nombre: n.value.trim(), monto: Number(ms[i].value) || 0})).filter(x => x.nombre);
+    if (!out.length) return;
+    DATA.repartos = {...(DATA.repartos||{}), [m]: out};
+    close(); await persist(); toast("Reparto guardado");
+  };
+}
+
 function resumen(m){
   const s = monthStats(m), r = reparto(s.pagado), rp = reparto(s.total);
   const mensuales = DATA.clientes.filter(c => c.modalidad === "Mensual" && !["Terminado","Pausado"].includes(c.estado));
@@ -629,13 +661,7 @@ function resumen(m){
       ${pend.map(pendRow).join("") || '<div class="empty">Nada pendiente.</div>'}</div></div>
   </div>
   <div class="grid2" style="margin-top:16px">
-    <div class="panel"><h3>Reparto de lo cobrado</h3><div class="split">
-      <div><span>Caja Onera (${DATA.settings.cajaPct}%)</span><b class="money">${money(r.caja)}</b></div>
-      ${r.socios.map(x => `<div><span>${esc(x.nombre)}</span><b class="money">${money(x.monto)}</b></div>`).join("")}
-      <div style="border-top:1px solid var(--line);padding-top:10px"><span>Si se cobra todo el mes</span><b class="money">${money(s.total)}</b></div>
-      <div><span>→ Caja</span><b class="money">${money(rp.caja)}</b></div>
-      ${rp.socios.map(x => `<div><span>→ ${esc(x.nombre)}</span><b class="money">${money(x.monto)}</b></div>`).join("")}
-    </div></div>
+    ${repartoPanel(m, s, r, rp)}
     <div class="panel"><h3>Cobrado este mes</h3><div class="list">
       ${s.cs.filter(c => c.estado === "Pagado").map(cobroRow).join("") || '<div class="empty">Aún no se registran pagos este mes.</div>'}</div></div>
   </div>`;
@@ -727,6 +753,7 @@ function bindView(){
   v.querySelectorAll("[data-confirm]").forEach(b => b.onclick = async () => { const c = DATA.clientes.find(x => x.id === b.dataset.confirm); c.estado = "Activo"; await persist(); toast(c.nombre + " pasó a activo"); });
   v.querySelectorAll("[data-cf]").forEach(b => b.onclick = () => { CLI_FILTER = b.dataset.cf; render(); });
   const on = (sel, fn) => { const el = v.querySelector(sel); if (el) el.onclick = fn; };
+  on("#edRep", () => openReparto($("#month").value));
   on("#togDone", () => { PEND_SHOW_DONE = !PEND_SHOW_DONE; render(); });
   on("#genMonth", async () => {
     const m = $("#month").value; let n = 0;
